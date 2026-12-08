@@ -14,7 +14,7 @@ fn main() -> io::Result<()> {
     }
     Ok(())
 }
-///Contains fields found in range 1..64 bytes of selected binary file
+/// ELF64 header (first 64 bytes of a 64-bit ELF binary)
 #[derive(Debug)]
 struct ElfHeader {
     e_ident: [u8; 16],
