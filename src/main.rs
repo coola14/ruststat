@@ -8,11 +8,10 @@ fn main() -> io::Result<()> {
         eprintln!("binary is not valid elf");
         std::process::exit(1);
     }
-    //if header.is_stripped(&bin) {
-        //eprintln!("binary is stripped");
-        //std::process::exit(1);
-    //}
-    header.find_shstrtab(&bin);
+    let s_headers = header.get_section_headers(&bin);
+    for (i, header) in s_headers.iter().enumerate() {
+        println!("[ {} ]: {:#?}", i, header);
+    }
     Ok(())
 }
 ///Contains fields found in range 1..64 bytes of selected binary file
@@ -54,19 +53,15 @@ struct SectionHeader {
 
 ///Methods to verify valid elf, find & find section offsets
 ///Required in order to navigate and find valid offsets across binaries
+///Find offset of section header for elf file
+///Check and exit process if not valid elf
+
 impl ElfHeader {
-    ///Find offset of section header for elf file
-    fn section_header_offset(&self) -> u64 {
-        let offset = self.e_shoff;
-        offset
-    }
-    ///Check and exit process if not valid elf
     fn is_elf(&self) -> bool {
         &self.e_ident[0..4] == b"\x7fELF"
     }
     fn find_shstrtab(&self, bin: &[u8]) {
-        let offset = self.section_header_offset();
-        let start = offset + (64 * 33);
+        let start = self.e_shoff + (64 * 33);
         let end = start + 64;
         let sh_str_tab = &bin[start as usize..end as usize];
         for byte in sh_str_tab {
@@ -74,8 +69,28 @@ impl ElfHeader {
         }
         println!();
     }
+    fn get_section_headers(&self, bin: &[u8]) -> Vec<SectionHeader> {
+        let mut section_start = self.e_shoff;
+        let mut headers: Vec<SectionHeader> = Vec::with_capacity(self.e_shnum as usize);
+        for _ in 0..self.e_shnum as usize {
+            let s = section_start as usize;
+            headers.push(SectionHeader {
+                    sh_name:      u32::from_le_bytes(bin[s..s + 4].try_into().unwrap()),
+                    sh_type:      u32::from_le_bytes(bin[s + 4..s + 8].try_into().unwrap()),
+                    sh_flags:     u64::from_le_bytes(bin[s + 8..s + 16].try_into().unwrap()),
+                    sh_addr:      u64::from_le_bytes(bin[s + 16..s + 24].try_into().unwrap()),
+                    sh_offset:    u64::from_le_bytes(bin[s + 24..s + 32].try_into().unwrap()),
+                    sh_size:      u64::from_le_bytes(bin[s + 32..s + 40].try_into().unwrap()),
+                    sh_link:      u32::from_le_bytes(bin[s + 40..s + 44].try_into().unwrap()),
+                    sh_info:      u32::from_le_bytes(bin[s + 44..s + 48].try_into().unwrap()),
+                    sh_addralign: u64::from_le_bytes(bin[s + 48..s + 56].try_into().unwrap()),
+                    sh_entsize:   u64::from_le_bytes(bin[s + 56..s + 64].try_into().unwrap()),
+            });   
 
-    
+            section_start += 64;
+        }
+        headers
+    }
 }
 
 
@@ -99,4 +114,9 @@ fn get_elf_header(bin: &[u8]) -> ElfHeader {
     e_shstrndx:  u16::from_le_bytes(bin[62..64].try_into().unwrap()),
     }
 }
+
+
+
+
+
 
