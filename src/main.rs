@@ -51,10 +51,9 @@ struct SectionHeader {
 }
 
 
-///Methods to verify valid elf, find & find section offsets
-///Required in order to navigate and find valid offsets across binaries
+///Methods to findsection offsets
 ///Find offset of section header for elf file
-///Check and exit process if not valid elf
+///Check, log and exit process in main if not valid elf
 
 impl ElfHeader {
     fn is_elf(&self) -> bool {
