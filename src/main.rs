@@ -15,7 +15,7 @@ fn main() -> io::Result<()> {
     header.find_shstrtab(&bin);
     Ok(())
 }
-
+///Contains fields found in range 1..64 bytes of selected binary file
 #[derive(Debug)]
 struct ElfHeader {
     e_ident: [u8; 16],
@@ -33,6 +33,25 @@ struct ElfHeader {
     e_shnum: u16,
     e_shstrndx: u16,
 }
+
+///Fields found in each section header
+///Contains important fields such as sh_name pointing to
+///section header names found in sh_str_tab 
+#[derive(Debug)]
+struct SectionHeader {
+    sh_name: u32,
+    sh_type: u32,
+    sh_flags: u64,
+    sh_addr: u64,
+    sh_offset: u64,
+    sh_size: u64,
+    sh_link: u32,
+    sh_info: u32,
+    sh_addralign: u64,
+    sh_entsize: u64,
+}
+
+
 ///Methods to verify valid elf, find & find section offsets
 ///Required in order to navigate and find valid offsets across binaries
 impl ElfHeader {
@@ -60,7 +79,7 @@ impl ElfHeader {
 }
 
 
-///Get all valid fields from the first 64 bytes of the file containing the elf header
+///Gets all valid fields from the first 64 bytes of the file containing the elf header
 ///Return result wrapped as ElfHeader struct for binary navigation and validation
 fn get_elf_header(bin: &[u8]) -> ElfHeader {
     ElfHeader {
